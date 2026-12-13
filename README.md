@@ -61,7 +61,7 @@ Flujo de ingesta (aparte, se corre una vez): FAQ en texto → fragmentos → emb
 Los nodos críticos reintentan 3 veces con 2 segundos de espera. Si igual fallan, un **Error Trigger** manda un mail con el nodo que falló y el link de la ejecución. Caso real durante las pruebas: con Supabase pausado, el agente **no inventó** la respuesta; dijo que no podía acceder al FAQ y ofreció derivar.
 
 **Punto 2: el clasificador devuelve algo inválido.**
-El parser de salida estructurada tiene *autoFix* (le pide al modelo corregir su propio JSON). Si aun así falla, el flujo sigue y el nodo *Validar etiqueta* asigna "Reclamos y consultas", marca el ticket para revisión manual y deriva a una persona. Caso real: el clasificador devolvió un JSON roto con la consulta de la receta; con autoFix se resolvió en el segundo intento.
+El parser de salida estructurada tiene *autoFix* (le pide al modelo corregir su propio JSON). Si aun así falla, el flujo sigue y el nodo *Validar etiqueta* asigna "Reclamos y consultas", marca el ticket para revisión manual y deriva a una persona. Caso real: con la consulta de la receta (fuera de tema), el clasificador devolvió un JSON inválido y la ejecución falló (#184). Después de activar autoFix y el fallback, la misma consulta pasó correctamente (#187).
 
 ## Pruebas (5 casos fijos)
 
@@ -118,7 +118,7 @@ Todas las capturas son de ejecuciones reales en n8n Cloud (12/12/2026). Los arch
 
 ## Costo y latencia (medido)
 
-Tokens tomados de las ejecuciones reales. El costo usa un **supuesto de precio de US$2 por millón de tokens de entrada y US$10 por millón de salida** (verificar contra la tabla de precios vigente de Anthropic antes de usar estas cifras). El clasificador del caso 1 se estimó en un tamaño similar al de los otros casos.
+Tokens tomados de las ejecuciones reales. El costo usa un **supuesto de precio de US$2 por millón de tokens de entrada y US$10 por millón de salida** (precio de Claude Sonnet 5 verificado el 13/12/2026 en la tabla oficial de Anthropic: https://platform.claude.com/docs/en/about-claude/pricing). El clasificador del caso 1 se estimó en un tamaño similar al de los otros casos.
 
 | Caso | Tokens agente (ent/sal) | Tokens clasificador (ent/sal) | Costo estimado | Duración |
 |---|---|---|---|---|
