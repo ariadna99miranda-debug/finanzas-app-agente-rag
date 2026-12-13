@@ -44,7 +44,12 @@ Flujo de ingesta (aparte, se corre una vez): FAQ en texto → fragmentos → emb
 - **Nube (n8n Cloud + Supabase) en lugar de local:** no hace falta mantener un servidor, el Webhook tiene HTTPS público desde el primer día y se puede mostrar sin instalar nada. Contras: depende de terceros y el plan gratuito de Supabase **pausa el proyecto por inactividad** (nos pasó durante las pruebas; se reactivó desde el panel sin perder datos).
 - **Supabase con pgvector como base vectorial:** es Postgres, así que el mismo proyecto puede guardar después la memoria persistente y los tickets. Tiene plan gratuito y n8n lo soporta de forma nativa. Para un FAQ de 10 fragmentos, una base vectorial dedicada sería excesiva.
 - **Mismo modelo de embeddings en ingesta y consulta** (Gemini): si cambian, los vectores no son comparables.
-- **Modelo:** Claude Sonnet, con temperatura 0 en el clasificador para que las etiquetas sean estables.
+- **Modelo: nube (Claude Sonnet) en lugar de un modelo local con Ollama.** Se evaluó con los tres criterios de la consigna:
+  - **Costo según volumen:** el costo medido es de unos US$0,017 por consulta más ~US$25 fijos de plataforma (ver ROI): con 1.000 consultas por mes son ~US$42. Un modelo local evita el costo por token, pero exige un servidor propio (hardware o VPS) que a este volumen costaría más de lo que ahorra. A volúmenes muy altos convendría volver a evaluar un modelo local.
+  - **Privacidad:** el agente tiene prohibido pedir o aceptar por chat DNI, claves, tarjetas o CBU/CVU (el DNI solo se pediría por un formulario seguro), así que esos datos no pasan por el modelo. Para este caso de uso (preguntas frecuentes y derivación) el nivel de sensibilidad es moderado. Si el proceso manejara datos más sensibles, el modelo local o un VPS propio con cifrado sería la mejor opción.
+  - **Independencia de proveedores:** se depende de Anthropic, Google (embeddings), Supabase y n8n Cloud. Se reduce con el diseño: cambiar el modelo de chat es cambiar un nodo; cambiar el modelo de embeddings obliga a re-indexar el FAQ.
+  - **Razón práctica:** no se pudo correr n8n local en el equipo de desarrollo (Docker sin permisos de administrador y 8 GB de RAM).
+- **Modelos por paso:** Claude Sonnet para el agente y para el clasificador (temperatura 0 para que las etiquetas sean estables) y Gemini para los embeddings, porque Anthropic no ofrece un modelo de embeddings.
 
 ## Seguridad
 
@@ -145,7 +150,7 @@ Supuestos:
 | 1.000 | US$300 | US$42 | **+US$258** |
 | 3.000 | US$900 | US$76 | **+US$824** |
 
-**Punto de equilibrio:** unas **88 consultas por mes**. Por debajo de eso, el costo fijo de la plataforma supera el ahorro.
+**Punto de equilibrio:** unas **88 consultas por mes**. Por debajo de eso, el costo fijo de la plataforma supera el ahorro. La automatización también deja de convenir si el agente resuelve muy pocas consultas: con 300 consultas por mes, por debajo de una tasa de resolución de alrededor de **20 %** el ahorro no cubre el costo. Y los casos que requieren juicio humano (reclamos, sospecha de fraude, refinanciaciones) no se automatizan: el agente los deriva.
 
 Beneficios que la cuenta no mide: respuesta inmediata fuera del horario de 9 a 18 hs, registro ordenado de cada caso y menos errores al copiar datos a mano.
 
